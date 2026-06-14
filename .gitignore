@@ -1,0 +1,13 @@
+# Gemini CLI & Graphify data
+graphify-out/
+.gemini/
+MEMORY.md
+PROJECT_MAP.md
+
+# OS files
+Thumbs.db
+.DS_Store
+
+# Temporary files
+*.log
+tmp/

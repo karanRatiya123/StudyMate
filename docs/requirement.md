@@ -106,7 +106,7 @@ AI Study Notes & Quiz Generator is an educational web application that allows st
 | ID | Requirement |
 |----|-------------|
 | NFR-01 | All form inputs must be sanitised and validated before use in SQL queries (use prepared statements — no raw SQL concatenation). |
-| NFR-02 | The Gemini API key must be stored in a separate config file (`config.php`) and never exposed to the frontend or committed to version control. |
+| NFR-02 | The Claude API key must be stored in a separate config file (`config.php`) and never exposed to the frontend or committed to version control. |
 | NFR-03 | All pages except login and register must check for an active session and redirect unauthenticated users. |
 | NFR-04 | Session IDs must be regenerated after a successful login to prevent session fixation attacks. |
 
@@ -135,7 +135,7 @@ AI Study Notes & Quiz Generator is an educational web application that allows st
 
 | ID | Requirement |
 |----|-------------|
-| NFR-10 | If the Gemini API is unavailable, the system must display a clear message and allow the user to retry without losing their submitted notes. |
+| NFR-10 | If the Claude API is unavailable, the system must display a clear message and allow the user to retry without losing their submitted notes. |
 | NFR-11 | The application must handle MySQL connection failures gracefully and show a maintenance message instead of a fatal error. |
 
 ---
@@ -153,7 +153,7 @@ AI Study Notes & Quiz Generator is an educational web application that allows st
 
 - Backend: PHP (plain, no framework)
 - Database: MySQL
-- AI Provider: Gemini API (`gemini-1.5-flash`)
+- AI Provider: Anthropic Claude API (`claude-sonnet-4-20250514`)
 - Frontend: Vanilla HTML, CSS, JavaScript (no React or Vue)
 - Hosting: Can run on any standard LAMP stack (Linux, Apache, MySQL, PHP)
 
