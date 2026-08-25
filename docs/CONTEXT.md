@@ -58,10 +58,11 @@ To launch the project on your local XAMPP environment, follow these steps:
    ```php
    define('DB_PASS', 'your_mysql_password_here');
    ```
-3. Your Gemini API key has already been configured and set up:
+3. Your Gemini API key is NOT in this file. Create `config/config.local.php` (gitignored) with:
    ```php
    define('GEMINI_API_KEY', 'YOUR_GEMINI_API_KEY_HERE');
    ```
+   Get a free key at https://aistudio.google.com/app/apikey. Without a key, the app still works via the local mock-content fallback.
 
 ### Step 4: Run the Webpage
 1. Ensure your browser is opened to: `http://localhost/private internship/login.php` (or `http://localhost/private%20internship/login.php`) in your web browser.

@@ -14,11 +14,11 @@ if ($note_id <= 0 || $total <= 0) {
 }
 
 // Verify ownership of the note
-$stmt = $conn->prepare("SELECT title FROM study_notes WHERE note_id = ? AND user_id = ?");
-$stmt->bind_param("ii", $note_id, $user_id);
-$stmt->execute();
-$note = $stmt->get_result()->fetch_assoc();
-$stmt->close();
+$note = db_fetch_one($conn,
+    "SELECT title FROM study_notes WHERE note_id = ? AND user_id = ?",
+    "ii",
+    [$note_id, $user_id]
+);
 
 if (!$note) {
     header("Location: my_notes.php");

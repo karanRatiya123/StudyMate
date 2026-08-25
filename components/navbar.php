@@ -34,6 +34,9 @@ $current_page = basename($_SERVER['PHP_SELF']);
             <button id="themeToggle" class="btn btn-icon btn-sm" aria-label="Toggle Theme">🌙</button>
             
             <?php if (isset($_SESSION['user_id'])): ?>
+                <?php if (($_SESSION['role'] ?? '') === 'admin'): ?>
+                    <a href="admin/index.php" class="btn btn-primary btn-sm nav-logout-btn" style="display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 16px;">ADMIN</a>
+                <?php endif; ?>
                 <!-- Logout Button (CTAs) -->
                 <a href="logout.php" class="btn btn-secondary btn-sm nav-logout-btn" style="display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 16px;">LOGOUT</a>
             <?php endif; ?>

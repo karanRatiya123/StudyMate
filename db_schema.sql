@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS users (
     name       VARCHAR(100)  NOT NULL,
     email      VARCHAR(150)  NOT NULL UNIQUE,
     password   VARCHAR(255)  NOT NULL,
+    role       ENUM('user','admin') NOT NULL DEFAULT 'user',
     created_at DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -67,3 +68,18 @@ CREATE TABLE IF NOT EXISTS quiz_attempts (
     CONSTRAINT fk_attempts_note
         FOREIGN KEY (note_id) REFERENCES study_notes(note_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Table 6: Feedbacks
+CREATE TABLE IF NOT EXISTS feedbacks (
+    feedback_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id     INT UNSIGNED DEFAULT NULL,
+    name        VARCHAR(100) NOT NULL,
+    email       VARCHAR(150) NOT NULL,
+    phone       VARCHAR(20) NOT NULL,
+    message     TEXT NOT NULL,
+    status      ENUM('Pending', 'Reviewed') NOT NULL DEFAULT 'Pending',
+    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_feedbacks_user
+        FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+

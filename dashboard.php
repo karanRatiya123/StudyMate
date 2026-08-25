@@ -6,49 +6,49 @@ require_once __DIR__ . '/config/db.php';
 $user_id = $_SESSION['user_id'];
 $user_name = $_SESSION['name'];
 
+// Helpers: safe wrappers that return 0 / [] if a query fails to prepare
+function fetch_count($conn, $sql, $user_id) {
+    $stmt = $conn->prepare($sql);
+    if ($stmt === false) return 0;
+    $stmt->bind_param("i", $user_id);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    return $row ? array_values($row)[0] : 0;
+}
+
+function fetch_all_assoc($conn, $sql, $user_id) {
+    $stmt = $conn->prepare($sql);
+    if ($stmt === false) return [];
+    $stmt->bind_param("i", $user_id);
+    $stmt->execute();
+    $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    $stmt->close();
+    return $rows;
+}
+
 // 1. Fetch Stats
-// Total Notes
-$stmt = $conn->prepare("SELECT COUNT(*) as total_notes FROM study_notes WHERE user_id = ?");
-$stmt->bind_param("i", $user_id);
-$stmt->execute();
-$stats_notes = $stmt->get_result()->fetch_assoc()['total_notes'] ?? 0;
-$stmt->close();
-
-// Total Quiz Attempts
-$stmt = $conn->prepare("SELECT COUNT(*) as total_attempts FROM quiz_attempts WHERE user_id = ?");
-$stmt->bind_param("i", $user_id);
-$stmt->execute();
-$stats_attempts = $stmt->get_result()->fetch_assoc()['total_attempts'] ?? 0;
-$stmt->close();
-
-// Average Score Percentage
-$stmt = $conn->prepare("SELECT AVG((score / total) * 100) as avg_score FROM quiz_attempts WHERE user_id = ?");
-$stmt->bind_param("i", $user_id);
-$stmt->execute();
-$stats_avg = $stmt->get_result()->fetch_assoc()['avg_score'] ?? 0;
-$stats_avg = round($stats_avg);
-$stmt->close();
+$stats_notes    = fetch_count($conn, "SELECT COUNT(*) FROM study_notes WHERE user_id = ?", $user_id);
+$stats_attempts = fetch_count($conn, "SELECT COUNT(*) FROM quiz_attempts WHERE user_id = ?", $user_id);
+$stats_avg_raw  = fetch_count($conn, "SELECT AVG((score / total) * 100) FROM quiz_attempts WHERE user_id = ?", $user_id);
+$stats_avg      = (int) round((float) $stats_avg_raw);
 
 // 2. Fetch Recent Notes (Last 3)
-$stmt = $conn->prepare("SELECT note_id, title, ai_status, created_at FROM study_notes WHERE user_id = ? ORDER BY created_at DESC LIMIT 3");
-$stmt->bind_param("i", $user_id);
-$stmt->execute();
-$recent_notes = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-$stmt->close();
+$recent_notes = fetch_all_assoc($conn,
+    "SELECT note_id, title, ai_status, created_at FROM study_notes WHERE user_id = ? ORDER BY created_at DESC LIMIT 3",
+    $user_id
+);
 
 // 3. Fetch Recent Quiz Attempts (Last 3)
-$stmt = $conn->prepare("
-    SELECT qa.score, qa.total, qa.attempted_at, sn.title, sn.note_id 
-    FROM quiz_attempts qa 
-    JOIN study_notes sn ON qa.note_id = sn.note_id 
-    WHERE qa.user_id = ? 
-    ORDER BY qa.attempted_at DESC 
-    LIMIT 3
-");
-$stmt->bind_param("i", $user_id);
-$stmt->execute();
-$recent_attempts = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-$stmt->close();
+$recent_attempts = fetch_all_assoc($conn,
+    "SELECT qa.score, qa.total, qa.attempted_at, sn.title, sn.note_id
+       FROM quiz_attempts qa
+       JOIN study_notes sn ON qa.note_id = sn.note_id
+      WHERE qa.user_id = ?
+      ORDER BY qa.attempted_at DESC
+      LIMIT 3",
+    $user_id
+);
 ?>
 <!DOCTYPE html>
 <html lang="en">

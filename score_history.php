@@ -6,24 +6,25 @@ require_once __DIR__ . '/config/db.php';
 $user_id = $_SESSION['user_id'];
 
 // 1. Fetch All Attempts
-$stmt = $conn->prepare("
-    SELECT qa.attempt_id, qa.score, qa.total, qa.attempted_at, sn.title, sn.note_id 
-    FROM quiz_attempts qa
-    JOIN study_notes sn ON qa.note_id = sn.note_id
-    WHERE qa.user_id = ?
-    ORDER BY qa.attempted_at DESC
-");
-$stmt->bind_param("i", $user_id);
-$stmt->execute();
-$attempts = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-$stmt->close();
+$attempts = db_fetch_all($conn,
+    "SELECT qa.attempt_id, qa.score, qa.total, qa.attempted_at, sn.title, sn.note_id
+       FROM quiz_attempts qa
+       JOIN study_notes sn ON qa.note_id = sn.note_id
+      WHERE qa.user_id = ?
+      ORDER BY qa.attempted_at DESC",
+    "i",
+    [$user_id]
+);
 
 // 2. Fetch Dropdown Notes list for filtering
-$stmt = $conn->prepare("SELECT DISTINCT sn.note_id, sn.title FROM study_notes sn JOIN quiz_attempts qa ON sn.note_id = qa.note_id WHERE qa.user_id = ?");
-$stmt->bind_param("i", $user_id);
-$stmt->execute();
-$filter_notes = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-$stmt->close();
+$filter_notes = db_fetch_all($conn,
+    "SELECT DISTINCT sn.note_id, sn.title
+       FROM study_notes sn
+       JOIN quiz_attempts qa ON sn.note_id = qa.note_id
+      WHERE qa.user_id = ?",
+    "i",
+    [$user_id]
+);
 
 // 3. Calculate Stats Server-Side
 $total_attempts = count($attempts);
@@ -31,19 +32,10 @@ $best_score = 0;
 $avg_score = 0;
 
 if ($total_attempts > 0) {
-    // Best score percent
-    $stmt = $conn->prepare("SELECT MAX((score / total) * 100) as best FROM quiz_attempts WHERE user_id = ?");
-    $stmt->bind_param("i", $user_id);
-    $stmt->execute();
-    $best_score = round($stmt->get_result()->fetch_assoc()['best'] ?? 0);
-    $stmt->close();
-
-    // Average score percent
-    $stmt = $conn->prepare("SELECT AVG((score / total) * 100) as avg FROM quiz_attempts WHERE user_id = ?");
-    $stmt->bind_param("i", $user_id);
-    $stmt->execute();
-    $avg_score = round($stmt->get_result()->fetch_assoc()['avg'] ?? 0);
-    $stmt->close();
+    $best_raw = db_fetch_scalar($conn, "SELECT MAX((score / total) * 100) FROM quiz_attempts WHERE user_id = ?", "i", [$user_id]);
+    $avg_raw  = db_fetch_scalar($conn, "SELECT AVG((score / total) * 100) FROM quiz_attempts WHERE user_id = ?", "i", [$user_id]);
+    $best_score = (int) round((float) $best_raw);
+    $avg_score  = (int) round((float) $avg_raw);
 }
 ?>
 <!DOCTYPE html>

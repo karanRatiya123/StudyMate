@@ -124,7 +124,7 @@ $user_name = $_SESSION['name'];
 
                     <div class="form-group">
                         <label for="phone" class="form-label">Phone Number</label>
-                        <input type="tel" id="phone" name="phone" class="form-control" placeholder="+1 234 567 8900" required>
+                        <input type="tel" id="phone" name="phone" class="form-control" placeholder="10-digit phone number (e.g. 9876543210)" required pattern="\d{10}" title="Phone number must be exactly 10 digits">
                     </div>
 
                     <div class="form-group">
@@ -161,8 +161,30 @@ $user_name = $_SESSION['name'];
                 return;
             }
 
+            const phonePattern = /^\d{10}$/;
+            if (!phonePattern.test(phone)) {
+                showMsg('Phone number must be exactly 10 digits (e.g. 9876543210)', 'error');
+                return;
+            }
+
             btnText.textContent = 'Sending...';
             submitButton.disabled = true;
+
+            // Save to local Database
+            fetch('core/save_feedback.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, email, phone, message })
+            })
+            .then(res => res.json())
+            .then(dbData => {
+                if (!dbData.success) {
+                    console.error('Database save error:', dbData.error || 'Unknown error');
+                }
+            })
+            .catch(err => {
+                console.error('Database connection error:', err);
+            });
 
             const formData = { name, email, 'phone number': phone, message };
             const scriptURL = 'https://script.google.com/macros/s/AKfycbwxHT8AMnWd1sEm93TqRWnjIOiMxJWD1yNUMKMT6xeZMfRN2MfW8h1kbZVih38KSBKd/exec';

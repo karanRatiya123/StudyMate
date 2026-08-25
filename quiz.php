@@ -12,11 +12,11 @@ if ($note_id <= 0) {
 }
 
 // Verify ownership of the note
-$stmt = $conn->prepare("SELECT title FROM study_notes WHERE note_id = ? AND user_id = ?");
-$stmt->bind_param("ii", $note_id, $user_id);
-$stmt->execute();
-$note = $stmt->get_result()->fetch_assoc();
-$stmt->close();
+$note = db_fetch_one($conn,
+    "SELECT title FROM study_notes WHERE note_id = ? AND user_id = ?",
+    "ii",
+    [$note_id, $user_id]
+);
 
 if (!$note) {
     header("Location: my_notes.php");
@@ -24,11 +24,11 @@ if (!$note) {
 }
 
 // Fetch all questions for this note
-$stmt = $conn->prepare("SELECT question_id, question_text, option_a, option_b, option_c, option_d, correct_index FROM quiz_questions WHERE note_id = ?");
-$stmt->bind_param("i", $note_id);
-$stmt->execute();
-$questions = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-$stmt->close();
+$questions = db_fetch_all($conn,
+    "SELECT question_id, question_text, option_a, option_b, option_c, option_d, correct_index FROM quiz_questions WHERE note_id = ?",
+    "i",
+    [$note_id]
+);
 
 if (empty($questions)) {
     header("Location: note_detail.php?id=" . $note_id);

@@ -9,10 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($note_id > 0) {
         // Double-check ownership before deleting
-        $stmt = $conn->prepare("DELETE FROM study_notes WHERE note_id = ? AND user_id = ?");
-        $stmt->bind_param("ii", $note_id, $user_id);
-        $stmt->execute();
-        $stmt->close();
+        db_execute($conn, "DELETE FROM study_notes WHERE note_id = ? AND user_id = ?", "ii", [$note_id, $user_id]);
     }
 }
 

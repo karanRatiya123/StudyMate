@@ -73,13 +73,13 @@ Notes:
     curl_close($ch);
 
     if ($response === false) {
-        error_log("Gemini API Connection Error: " . $curlError);
-        return false;
+        error_log("Gemini API Connection Error: " . $curlError . " — falling back to mock content");
+        return generate_mock_content($noteText);
     }
 
     if ($httpCode !== 200) {
-        error_log("Gemini API responded with HTTP " . $httpCode . ": " . $response);
-        return false;
+        error_log("Gemini API responded with HTTP " . $httpCode . ": " . $response . " — falling back to mock content");
+        return generate_mock_content($noteText);
     }
 
     $responseData = json_decode($response, true);
@@ -98,14 +98,14 @@ Notes:
     
     $decodedData = json_decode($textResult, true);
     if (json_last_error() !== JSON_ERROR_NONE) {
-        error_log("JSON parsing error on Gemini output: " . json_last_error_msg());
+        error_log("JSON parsing error on Gemini output: " . json_last_error_msg() . " — falling back to mock content");
         error_log("Raw Gemini text: " . $textResult);
-        return false;
+        return generate_mock_content($noteText);
     }
 
     if (!isset($decodedData['flashcards']) || !isset($decodedData['questions'])) {
-        error_log("Gemini output lacks required 'flashcards' or 'questions' keys: " . $textResult);
-        return false;
+        error_log("Gemini output lacks required 'flashcards' or 'questions' keys — falling back to mock content: " . $textResult);
+        return generate_mock_content($noteText);
     }
 
     return $decodedData;

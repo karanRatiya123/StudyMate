@@ -5,7 +5,8 @@ require_once __DIR__ . '/config/db.php';
 
 // Redirect if already logged in
 if (isset($_SESSION['user_id'])) {
-    header("Location: dashboard.php");
+    $home = (($_SESSION['role'] ?? '') === 'admin') ? 'admin/index.php' : 'dashboard.php';
+    header("Location: $home");
     exit;
 }
 
@@ -31,39 +32,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = "Passwords do not match.";
     } else {
         // Check if email already exists
-        $stmt = $conn->prepare("SELECT user_id FROM users WHERE email = ?");
-        $stmt->bind_param("s", $email);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        
-        if ($result && $result->num_rows > 0) {
+        $existing = db_fetch_one($conn, "SELECT user_id FROM users WHERE email = ?", "s", [$email]);
+
+        if ($existing) {
             $error = "This email is already registered.";
         } else {
             // Hash password
             $hashed_password = password_hash($password, PASSWORD_DEFAULT);
-            
+
             // Insert new user
-            $insert_stmt = $conn->prepare("INSERT INTO users (name, email, password) VALUES (?, ?, ?)");
-            $insert_stmt->bind_param("sss", $name, $email, $hashed_password);
-            
-            if ($insert_stmt->execute()) {
-                // Success! Get user_id and log them in automatically
-                $new_user_id = $insert_stmt->insert_id;
-                
+            $new_user_id = db_execute_insert(
+                $conn,
+                "INSERT INTO users (name, email, password) VALUES (?, ?, ?)",
+                "sss",
+                [$name, $email, $hashed_password]
+            );
+
+            if ($new_user_id > 0) {
+                // Success! Auto-login the new user
                 $_SESSION['user_id'] = $new_user_id;
                 $_SESSION['name'] = $name;
-                
+                $_SESSION['role'] = 'user';
+
                 // Regenerate session ID to prevent fixation
                 session_regenerate_id(true);
-                
+
                 header("Location: dashboard.php");
                 exit;
             } else {
                 $error = "Registration failed. Please try again later.";
             }
-            $insert_stmt->close();
         }
-        $stmt->close();
     }
 }
 ?>

@@ -60,11 +60,11 @@ if (isset($_GET['error']) && $_GET['error'] === 'ai_failed') {
                     <!-- PDF Upload Input (Hidden by default) -->
                     <div id="pdf-input" style="display: none;">
                         <label class="form-label">Upload Study PDF</label>
-                        <div class="dropzone" id="dropzone">
+                        <div class="dropzone" id="dropzone" tabindex="0">
                             <div class="dropzone-content">
                                 <div class="dropzone-icon">📁</div>
-                                <div class="dropzone-text">Click to upload or drag & drop</div>
-                                <div class="dropzone-subtext">PDF files only (max 10MB)</div>
+                                <div class="dropzone-text">Click to upload, drag & drop, or paste (Ctrl+V)</div>
+                                <div class="dropzone-subtext">PDF files or copied text (max 10MB)</div>
                             </div>
                             <div class="dropzone-loader">
                                 <div class="spinner" style="margin: 0 auto;"></div>
@@ -169,6 +169,10 @@ if (isset($_GET['error']) && $_GET['error'] === 'ai_failed') {
             
             try {
                 const text = await extractTextFromPDF(file);
+                if (!text) {
+                    alert('This PDF does not seem to contain readable text. If it is a scanned document, please paste the text manually.');
+                    return;
+                }
                 contentArea.value = text;
                 updateCharCounter();
                 
@@ -212,8 +216,53 @@ if (isset($_GET['error']) && $_GET['error'] === 'ai_failed') {
 
         contentArea.addEventListener('input', updateCharCounter);
 
-        // Handle Form Submission Loading State
+        // Handle Paste Events
+        window.addEventListener('paste', (e) => {
+            // Do not intercept if user is actively typing in title input or content area
+            if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') {
+                return;
+            }
+
+            const activeTab = document.querySelector('.tab-btn.active');
+            const targetTab = activeTab ? activeTab.getAttribute('data-target') : '';
+
+            // Intercept paste only on the PDF upload tab
+            if (targetTab === 'pdf-input') {
+                const items = e.clipboardData.items;
+                let fileHandled = false;
+
+                for (let i = 0; i < items.length; i++) {
+                    if (items[i].kind === 'file') {
+                        const file = items[i].getAsFile();
+                        if (file && file.type === 'application/pdf') {
+                            handleFileUpload(file);
+                            fileHandled = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!fileHandled) {
+                    const pastedText = e.clipboardData.getData('text');
+                    if (pastedText && pastedText.trim()) {
+                        contentArea.value = pastedText.trim();
+                        updateCharCounter();
+                        // Auto-switch to text tab
+                        document.querySelector('[data-target="text-input"]').click();
+                        contentArea.focus();
+                    }
+                }
+            }
+        });
+
+        // Handle Form Submission Loading State and validation
         notesForm.addEventListener('submit', (e) => {
+            if (!contentArea.value.trim()) {
+                e.preventDefault();
+                alert('Please enter your notes text or upload a PDF first.');
+                return;
+            }
+            
             // Check form validity before applying loading state
             if (notesForm.checkValidity()) {
                 submitBtn.disabled = true;

@@ -13,11 +13,11 @@ if ($note_id <= 0) {
 }
 
 // 1. Fetch note & verify ownership
-$stmt = $conn->prepare("SELECT note_id, title, content, ai_status, created_at FROM study_notes WHERE note_id = ? AND user_id = ?");
-$stmt->bind_param("ii", $note_id, $user_id);
-$stmt->execute();
-$note = $stmt->get_result()->fetch_assoc();
-$stmt->close();
+$note = db_fetch_one($conn,
+    "SELECT note_id, title, content, ai_status, created_at FROM study_notes WHERE note_id = ? AND user_id = ?",
+    "ii",
+    [$note_id, $user_id]
+);
 
 if (!$note) {
     header("Location: my_notes.php");
@@ -25,41 +25,13 @@ if (!$note) {
 }
 
 // 2. Fetch Stats
-// Flashcard Count
-$stmt = $conn->prepare("SELECT COUNT(*) as card_count FROM flashcards WHERE note_id = ?");
-$stmt->bind_param("i", $note_id);
-$stmt->execute();
-$card_count = $stmt->get_result()->fetch_assoc()['card_count'] ?? 0;
-$stmt->close();
-
-// Question Count
-$stmt = $conn->prepare("SELECT COUNT(*) as q_count FROM quiz_questions WHERE note_id = ?");
-$stmt->bind_param("i", $note_id);
-$stmt->execute();
-$q_count = $stmt->get_result()->fetch_assoc()['q_count'] ?? 0;
-$stmt->close();
-
-// Quiz Attempts Count
-$stmt = $conn->prepare("SELECT COUNT(*) as attempt_count FROM quiz_attempts WHERE note_id = ? AND user_id = ?");
-$stmt->bind_param("ii", $note_id, $user_id);
-$stmt->execute();
-$attempt_count = $stmt->get_result()->fetch_assoc()['attempt_count'] ?? 0;
-$stmt->close();
+$card_count    = db_fetch_scalar($conn, "SELECT COUNT(*) FROM flashcards WHERE note_id = ?",    "i", [$note_id]);
+$q_count       = db_fetch_scalar($conn, "SELECT COUNT(*) FROM quiz_questions WHERE note_id = ?", "i", [$note_id]);
+$attempt_count = db_fetch_scalar($conn, "SELECT COUNT(*) FROM quiz_attempts WHERE note_id = ? AND user_id = ?", "ii", [$note_id, $user_id]);
 
 // 3. Fetch Previews (First 3 Flashcards & First 3 Questions)
-// Flashcards
-$stmt = $conn->prepare("SELECT term, definition FROM flashcards WHERE note_id = ? LIMIT 3");
-$stmt->bind_param("i", $note_id);
-$stmt->execute();
-$preview_cards = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-$stmt->close();
-
-// Questions
-$stmt = $conn->prepare("SELECT question_text, option_a, option_b, option_c, option_d, correct_index FROM quiz_questions WHERE note_id = ? LIMIT 3");
-$stmt->bind_param("i", $note_id);
-$stmt->execute();
-$preview_qs = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-$stmt->close();
+$preview_cards = db_fetch_all($conn, "SELECT term, definition FROM flashcards WHERE note_id = ? LIMIT 3", "i", [$note_id]);
+$preview_qs    = db_fetch_all($conn, "SELECT question_text, option_a, option_b, option_c, option_d, correct_index FROM quiz_questions WHERE note_id = ? LIMIT 3", "i", [$note_id]);
 ?>
 <!DOCTYPE html>
 <html lang="en">

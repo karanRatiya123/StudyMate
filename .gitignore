@@ -1,8 +1,23 @@
+# Local secrets — never commit
+config/config.local.php
+
 # Gemini CLI & Graphify data
 graphify-out/
 .gemini/
-MEMORY.md
+
+# IDE / editor caches
+.idea/
+.vscode/
+
+# Personal / scratch
+TODO.md
+poster.md
+overview.md
 PROJECT_MAP.md
+setup_db.php
+study_quiz_db_backup.sql
+GEMINI.md
+MEMORY.md
 
 # OS files
 Thumbs.db

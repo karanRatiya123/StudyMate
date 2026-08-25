@@ -5,7 +5,8 @@ require_once __DIR__ . '/config/db.php';
 
 // Redirect if already logged in
 if (isset($_SESSION['user_id'])) {
-    header("Location: dashboard.php");
+    $home = (($_SESSION['role'] ?? '') === 'admin') ? 'admin/index.php' : 'dashboard.php';
+    header("Location: $home");
     exit;
 }
 
@@ -29,32 +30,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = "Please enter a valid email address.";
     } else {
         // Query user from database
-        $stmt = $conn->prepare("SELECT user_id, name, password FROM users WHERE email = ?");
-        $stmt->bind_param("s", $email);
-        $stmt->execute();
-        $result = $stmt->get_result();
+        $stmt = $conn->prepare("SELECT user_id, name, password, role FROM users WHERE email = ?");
+        if ($stmt === false) {
+            $error = "Login temporarily unavailable. Please try again later.";
+        } else {
+            $stmt->bind_param("s", $email);
+            $stmt->execute();
+            $result = $stmt->get_result();
 
-        if ($result && $result->num_rows === 1) {
-            $user = $result->fetch_assoc();
-            
-            // Verify password
-            if (password_verify($password, $user['password'])) {
-                // Success! Set session
-                $_SESSION['user_id'] = $user['user_id'];
-                $_SESSION['name'] = $user['name'];
-                
-                // Prevent session fixation
-                session_regenerate_id(true);
-                
-                header("Location: dashboard.php");
-                exit;
+            if ($result && $result->num_rows === 1) {
+                $user = $result->fetch_assoc();
+
+                // Verify password
+                if (password_verify($password, $user['password'])) {
+                    // Success! Set session
+                    $_SESSION['user_id'] = $user['user_id'];
+                    $_SESSION['name'] = $user['name'];
+                    $_SESSION['role'] = ($user['role'] ?? 'user') === 'admin' ? 'admin' : 'user';
+
+                    // Prevent session fixation
+                    session_regenerate_id(true);
+
+                    $home = $_SESSION['role'] === 'admin' ? 'admin/index.php' : 'dashboard.php';
+                    header("Location: $home");
+                    exit;
+                } else {
+                    $error = "Invalid email or password.";
+                }
             } else {
                 $error = "Invalid email or password.";
             }
-        } else {
-            $error = "Invalid email or password.";
+            $stmt->close();
         }
-        $stmt->close();
     }
 }
 ?>
@@ -113,6 +120,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="auth-footer">
                 Don't have an account? <a href="register.php">Sign up</a>
             </div>
+            <div style="text-align: center; margin-top: 12px;">
+    <a href="admin/login.php"
+       style="color: var(--primary); text-decoration: none; font-weight: 600;">
+        🔐 Admin Login
+    </a>
+</div>
         </div>
     </div>
 

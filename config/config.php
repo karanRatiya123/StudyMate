@@ -9,9 +9,18 @@ define('DB_NAME', 'study_quiz_db');
 // ============================================================
 // Google Gemini API Configuration
 // ============================================================
-// IMPORTANT: Get your free API key from https://aistudio.google.com/app/apikey
-// Replace the API key below with your new key
-// The key should look like: AIzaSyB... (starts with "AIza")
+// The API key is intentionally NOT committed to git. Create
+//   config/config.local.php  (gitignored)
+// containing:  define('GEMINI_API_KEY', 'AIzaSyB...your-key-here');
+// Get a free key at https://aistudio.google.com/app/apikey
+// If the local file is missing or the key is empty, core/api_helper.php
+// falls back to a local mock-content generator so the app still works.
 // ============================================================
-define('GEMINI_API_KEY', 'YOUR_GEMINI_API_KEY_HERE'); // <-- REPLACE THIS WITH YOUR API KEY
+$__local_config = __DIR__ . '/config.local.php';
+if (is_file($__local_config)) {
+    require_once $__local_config;
+}
+if (!defined('GEMINI_API_KEY')) {
+    define('GEMINI_API_KEY', '');
+}
 define('GEMINI_MODEL', 'gemini-flash-latest'); // High-speed, high-accuracy flash model

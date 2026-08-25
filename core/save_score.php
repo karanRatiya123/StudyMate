@@ -26,12 +26,7 @@ if ($note_id <= 0 || $score < 0 || $total <= 0 || $score > $total) {
 }
 
 // Verify that the note exists and belongs to the logged-in user
-$stmt = $conn->prepare("SELECT note_id FROM study_notes WHERE note_id = ? AND user_id = ?");
-$stmt->bind_param("ii", $note_id, $user_id);
-$stmt->execute();
-$result = $stmt->get_result();
-$note = $result->fetch_assoc();
-$stmt->close();
+$note = db_fetch_one($conn, "SELECT note_id FROM study_notes WHERE note_id = ? AND user_id = ?", "ii", [$note_id, $user_id]);
 
 if (!$note) {
     echo json_encode(['success' => false, 'error' => 'Access Denied or note not found']);
@@ -39,14 +34,11 @@ if (!$note) {
 }
 
 // Insert attempt record
-$stmt = $conn->prepare("INSERT INTO quiz_attempts (user_id, note_id, score, total) VALUES (?, ?, ?, ?)");
-$stmt->bind_param("iiii", $user_id, $note_id, $score, $total);
+$ok = db_execute($conn, "INSERT INTO quiz_attempts (user_id, note_id, score, total) VALUES (?, ?, ?, ?)", "iiii", [$user_id, $note_id, $score, $total]);
 
-if ($stmt->execute()) {
+if ($ok) {
     echo json_encode(['success' => true]);
 } else {
     echo json_encode(['success' => false, 'error' => 'Failed to save score to database']);
 }
-
-$stmt->close();
 exit;
