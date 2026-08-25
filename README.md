@@ -62,19 +62,87 @@ A committed template lives at `config/config.local.example.php`.
 
 ---
 
-## Project layout
+## Project layout & folder structure
 
 ```
-/                       Public pages (dashboard, my_notes, quiz, …)
-/admin/                 Admin panel (index, users, notes, quiz_attempts, feedback, ai_logs, settings)
-/core/                  Backend logic + auth + AI + admin actions + db helpers
-/config/                db.php (creates DB if missing), config.php (DB creds + Gemini config)
-/components/            Shared navbar, admin navbar, background
-/assets/                css/js/img for the user-facing app
-/admin/assets/          Dark-theme admin CSS + img
-/docs/                  Markdown docs (database.md, requirement.md, dfd.md, CONTEXT.md)
-db_schema.sql           Schema bootstrapper (auto-run by config/db.php on missing tables)
+study-mate/
+├── admin/                      # Admin Dashboard & Panels
+│   ├── assets/                 # Admin Panel Assets
+│   │   ├── img/                # UI Screenshots & Assets (1.png - 12.png)
+│   │   └── admin.css           # Dark-theme Stylesheet for Admin Interface
+│   ├── components/             # Admin Panel Subcomponents
+│   │   ├── folder_view.php     # Shared folder/tree structures viewer
+│   │   └── sidebar.php         # Dark-theme Admin Sidebar Navigation
+│   ├── ai_logs.php             # Monitor AI API Generation Logs
+│   ├── feedback.php            # View and Action Contact Form Feedback
+│   ├── flashcards.php          # Manage AI-generated Flashcards
+│   ├── index.php               # Admin Dashboard (Overview & Quick Stats)
+│   ├── login.php               # Secure Admin Panel Login
+│   ├── notes.php               # Manage User-submitted Notes & Core Content
+│   ├── quiz_attempts.php       # Monitor Quiz Attempts & User Scores
+│   ├── quizzes.php             # View & Edit Generated Quizzes
+│   ├── settings.php            # Manage Platform & Prompt Settings
+│   └── users.php               # User Management (Promote, Demote, Delete)
+├── assets/                     # User-facing Frontend Assets
+│   ├── css/
+│   │   └── style.css           # Main stylesheet for the client-facing application
+│   ├── img/
+│   │   └── logo.png            # Platform Logo
+│   └── js/
+│       └── theme.js            # Theme switcher and active nav styling logic
+├── components/                 # Shared User Interface Components
+│   ├── admin_navbar.php        # Admin Header Navigation Bar
+│   ├── background.php          # Animated background design container
+│   └── navbar.php              # Main Header Navigation Bar
+├── config/                     # Configuration Files
+│   ├── config.local.example.php  # Example template for local environment config
+│   ├── config.local.php        # Gitignored local configuration (stores Gemini API Key)
+│   ├── config.php              # General app constants & database credentials
+│   └── db.php                  # Safe database connection & auto-migration bootstrapper
+├── core/                       # Core Backend Services & Operations
+│   ├── admin_actions.php       # CSRF-protected admin action handler (CRUD operations)
+│   ├── admin_auth.php          # Middleware to verify admin login status
+│   ├── admin_check.php         # Short utility to enforce admin privileges
+│   ├── api_helper.php          # Gemini API Integrator (with smart local Mock generator fallback)
+│   ├── auth_check.php          # Basic user authentication checker
+│   ├── db_helpers.php          # Safe mysqli query/mutation wrapper helpers
+│   ├── delete_note.php         # Controller to handle deletion of a study note
+│   ├── process_note.php        # Handles user text submit and triggers Gemini/Mock generator
+│   ├── save_feedback.php       # Stores contact form submissions safely in db
+│   ├── save_score.php          # Records quiz attempts and updates performance
+│   └── update_nav.php          # Custom theme configuration saving helper
+├── docs/                       # Technical Documentation & Diagrams
+│   ├── CONTEXT.md              # Handover context & background
+│   ├── database.md             # Database schema details & tables reference
+│   ├── dfd.md                  # Data Flow Diagrams (Level 0 and 1 via Mermaid)
+│   └── requirement.md          # Original feature list and requirements
+├── CLAUDE.md                   # Claude developer command cheat sheet
+├── GEMINI.md                   # Gemini developer rules (graphify rules)
+├── db_schema.sql               # Clean MariaDB/MySQL database schema template
+├── contact.php                 # Client-side feedback form
+├── dashboard.php               # Client landing dashboard showing overall progress
+├── flashcards.php              # Interactive card flip study panel
+├── index.php                   # Application entrypoint (redirects to login/dashboard)
+├── login.php                   # User login interface
+├── logout.php                  # Destroys session and logs user out
+├── my_notes.php                # Overview of user's notes, flashcard counts, and quiz links
+├── note_detail.php             # Detail view for study notes (flashcards & quiz options)
+├── quiz.php                    # Interactive timed quiz runner interface
+├── quiz_result.php             # Visual quiz statistics & correction screen
+├── register.php                # User registration interface
+├── score_history.php           # Personal performance history list
+└── submit_notes.php            # Upload / paste freeform notes to generate materials
 ```
+
+### Important Files Description
+
+* **`config/db.php`**: The entrypoint connection manager. It auto-detects if the database or required tables are missing and runs the schema definitions in `db_schema.sql` automatically, making local XAMPP setup completely zero-config. It also seeds a default administrator on startup.
+* **`config/config.php` & `config/config.local.php`**: Configuration parameters. The main configuration defines standard DB settings, while API keys or secret overrides are read from `config.local.php` (which is kept out of source control for security).
+* **`core/db_helpers.php`**: Security layer. It wraps all raw `mysqli` interactions into safe prepared statement wrappers (`db_execute`, `db_fetch_all`, etc.), ensuring SQL injection vulnerability protection across the entire site.
+* **`core/api_helper.php`**: The AI core. Sends structured prompts to the Google Gemini API to return clean JSON formats for quizzes and flashcards. If `GEMINI_API_KEY` is not defined or is empty, it dynamically falls back to an offline mock generator that extracts keywords and constructs readable content so the site remains fully testable offline.
+* **`core/admin_actions.php`**: Security handler for administrators. It processes all administrative additions, updates, promotions, and deletions using a state-management routing controller protected by CSRF tokens.
+* **`db_schema.sql`**: The blueprint file defining tables for `users`, `study_notes`, `flashcards`, `quizzes`, `quiz_questions`, `quiz_attempts`, `quiz_answers`, and `feedbacks`.
+
 
 ---
 
